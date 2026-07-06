@@ -50,12 +50,27 @@ STATUS.md for what each would need.
 git clone <repo-url>
 cd subscription-ghost
 
-cp backend/.env.example backend/.env     # fill in secrets
-docker compose up -d                     # MongoDB + Redis
+cp backend/.env.example backend/.env       # fill in secrets
+docker compose up -d                       # MongoDB + Redis — do this before npm run dev
+```
 
-cd backend  && npm install && npm run dev   # http://localhost:5000
+`npm run dev` is a long-running server in both projects, so the backend
+and frontend need **two separate terminals** — pasting everything below
+into one terminal will hang on the first `npm run dev` and never reach
+the second.
+
+```bash
+# terminal 1, from the project root
+cd backend && npm install && npm run dev    # http://localhost:5000
+```
+
+```bash
+# terminal 2, from the project root
 cd frontend && npm install && npm run dev   # http://localhost:5173
 ```
+
+If you see `ECONNREFUSED` errors on startup, MongoDB/Redis aren't running
+yet — go back and run `docker compose up -d` from the project root first.
 
 ## Scripts
 

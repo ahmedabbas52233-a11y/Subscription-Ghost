@@ -93,6 +93,7 @@ export const startAlertWorker = (): Worker => {
 
   worker.on('completed', (job) => console.log(`✅ Email job ${job.id} done`));
   worker.on('failed',    (job, err) => console.error(`❌ Job ${job?.id} failed:`, err.message));
+  worker.on('error',     (err) => console.error(`❌ Alert worker Redis error: ${err.message}`));
 
   return worker;
 };

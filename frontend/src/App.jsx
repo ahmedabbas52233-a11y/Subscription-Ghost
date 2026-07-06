@@ -204,7 +204,7 @@ function useTilt(ref, max = 15) {
     el.addEventListener("mousemove", onMove);
     el.addEventListener("mouseleave", onLeave);
     return () => { el.removeEventListener("mousemove", onMove); el.removeEventListener("mouseleave", onLeave); };
-  }, [max]);
+  }, [max, ref]);
   return tilt;
 }
 
@@ -386,33 +386,11 @@ function StatusPill({ status }) {
   );
 }
 
-const ALERT_S = {
-  overdue: { c:"#f87171", bg:"rgba(248,113,113,.07)", bd:"rgba(248,113,113,.22)", l:"OVERDUE" },
-  urgent:  { c:"#fbbf24", bg:"rgba(251,191,36,.07)",  bd:"rgba(251,191,36,.22)",  l:"URGENT"  },
-  warning: { c:"#f97316", bg:"rgba(249,115,22,.07)",  bd:"rgba(249,115,22,.22)",  l:"WARNING" },
-  info:    { c:"#a855f7", bg:"rgba(168,85,247,.07)",  bd:"rgba(168,85,247,.2)",   l:"INFO"    },
-  success: { c:"#4ade80", bg:"rgba(74,222,128,.07)",  bd:"rgba(74,222,128,.2)",   l:"SUCCESS" },
-};
-
-const SPEND_TREND = [
-  {m:"Dec",v:982},{m:"Jan",v:1047},{m:"Feb",v:1089},
-  {m:"Mar",v:1134},{m:"Apr",v:1198},{m:"May",v:1263},
-];
-
-
-
 const TREND = [{ m:"Jan",v:185 },{ m:"Feb",v:202 },{ m:"Mar",v:191 },{ m:"Apr",v:218 },{ m:"May",v:208 },{ m:"Jun",v:246 }];
 const CATS  = [
   { name:"Cloud",v:109.45,c:"#06b6d4" },{ name:"Design",v:69.99,c:"#bf5af2" },
   { name:"Entertain",v:15.99,c:"#f87171" },{ name:"Productivity",v:36.50,c:"#00ff87" },
   { name:"Music",v:9.99,c:"#34d399" },{ name:"Dev",v:4.00,c:"#fbbf24" },
-];
-const ALERTS_SEED = [
-  { id:1,type:"overdue",title:"Adobe CC renews TOMORROW",sub:"May 30 · $54.99/mo",emoji:"⚠️",read:false },
-  { id:2,type:"urgent", title:"AWS renews in 3 days",   sub:"Jun 1 · $89.45/mo", emoji:"🔔",read:false },
-  { id:3,type:"warning",title:"Netflix in 5 days",      sub:"Jun 3 · $15.99/mo", emoji:"🎬",read:false },
-  { id:4,type:"info",   title:"Vercel in 10 days",      sub:"Jun 8 · $20.00/mo", emoji:"▲", read:true  },
-  { id:5,type:"success",title:"Spotify payment confirmed",sub:"May 12 · $9.99",  emoji:"✅",read:true  },
 ];
 const FEATS_DATA = [
   { icon:Bell,     t:"Smart Pre-Alerts",    d:"AI fires alerts at 7, 3, 1 day before any charge.",         c:"#00ff87" },
@@ -423,11 +401,6 @@ const FEATS_DATA = [
   { icon:Activity, t:"Cost Optimizer",      d:"AI surfaces duplicates, unused tiers, bundles.",            c:"#34d399" },
 ];
 
-const ST = {
-  active:  { c:"#00ff87",bg:"rgba(0,255,135,.1)",  bd:"rgba(0,255,135,.22)",  label:"Active"  },
-  urgent:  { c:"#fbbf24",bg:"rgba(251,191,36,.1)",  bd:"rgba(251,191,36,.22)", label:"Soon"     },
-  overdue: { c:"#f87171",bg:"rgba(248,113,113,.1)", bd:"rgba(248,113,113,.2)", label:"Overdue"  },
-};
 const AT = {
   overdue:{ c:"#f87171",bg:"rgba(248,113,113,.07)",bd:"rgba(248,113,113,.2)",label:"OVERDUE" },
   urgent: { c:"#fbbf24",bg:"rgba(251,191,36,.07)", bd:"rgba(251,191,36,.2)", label:"URGENT"  },
@@ -477,16 +450,6 @@ function SubIcon({ sub, size=40, r=10 }) {
       fontSize:Math.round(size*.26),fontWeight:800,color:sub.color,
       fontFamily:"'Oxanium',sans-serif",letterSpacing:".02em",
     }}>{sub.init}</div>
-  );
-}
-
-function PillLegacy({ status }) {
-  const s = STATUS_S[status]||STATUS_S.active;
-  return (
-    <span className="badge" style={{ background:s.bg,border:`1px solid ${s.bd}`,color:s.c }}>
-      <span style={{ width:5,height:5,borderRadius:"50%",background:s.c,display:"inline-block" }} />
-      {s.label}
-    </span>
   );
 }
 
@@ -2136,7 +2099,7 @@ function SMSAlertsPage() {
   const sendCode = () => {
     if (!phone.trim() || phone.length < 10) return;
     setVerifying(true);
-    setStep("verify");
+    setTimeout(() => { setVerifying(false); setStep("verify"); }, 700);
   };
   const verifyCode = () => {
     if (code.length < 4) return;
@@ -2198,8 +2161,8 @@ function SMSAlertsPage() {
                   <input type="tel" placeholder="+1 555 000 0000" value={phone} onChange={e=>setPhone(e.target.value)}
                     style={{ background:"none", border:"none", color:"#f0eeff", fontSize:14, flex:1, outline:"none" }} />
                 </div>
-                <button className="btn-p" onClick={sendCode} style={{ padding:"10px 20px", borderRadius:10, fontSize:13, fontWeight:700, flexShrink:0 }}>
-                  Send Code
+                <button className="btn-p" onClick={sendCode} disabled={verifying} style={{ padding:"10px 20px", borderRadius:10, fontSize:13, fontWeight:700, flexShrink:0, opacity:verifying?.7:1 }}>
+                  {verifying ? <><Spin/> Sending…</> : "Send Code"}
                 </button>
               </div>
               <div style={{ fontSize:12, color:"#4b5563" }}>Standard SMS rates may apply. Carrier-independent delivery.</div>
@@ -2454,7 +2417,6 @@ function BudgetPage({ subs }) {
 ═══════════════════════════════════════════════════════════════ */
 function ExportPage({ subs }) {
   const [fmt, setFmt] = useState("csv");
-  const [range, setRange] = useState("all");
   const [fields, setFields] = useState({ name:true,cat:true,price:true,billing:true,next:true,status:true,tier:true,url:true });
   const [exporting, setExporting] = useState(false);
   const [done, setDone] = useState(false);

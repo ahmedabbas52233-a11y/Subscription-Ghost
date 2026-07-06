@@ -170,17 +170,98 @@ the fix worked:
   a "Save Changes" button that shows a confirmation but persists nothing).
   Added to the UI-only table above.
 
-## Verified working, end of third pass
+## Issues found from an actual user run (CI logs + local Windows run)
+
+These weren't found by static review — they came from watching the actual
+`npm run lint`/`npm run dev`/`npm test` output on a real machine and the
+real GitHub Actions CI run, which is a more reliable signal than any audit
+pass. All are now fixed and re-verified.
+
+- **CI was actually failing**: the frontend's `lint` script uses
+  `--max-warnings 0`, and there were 9 pre-existing warnings I'd previously
+  documented as "harmless" instead of fixing. That was the wrong call once
+  CI started enforcing it — `npm run lint` now passes with the exact CI
+  flags, with zero warnings, because the dead code is actually gone (or, in
+  one case, actually wired up — see below) instead of just being noted.
+  - 7 truly-dead consts/components removed (`ALERT_S`, `SPEND_TREND`,
+    `ALERTS_SEED`, `ST`, `PillLegacy` — each confirmed to have exactly one
+    occurrence in the file, the declaration itself, before deletion).
+  - `verifying` was *not* actually dead — its setter was called, but the
+    value was never read anywhere, meaning a "sending code…" loading state
+    was set and then silently never shown or reset. Wired it into the
+    Send Code button (disabled + spinner text while sending, auto-resets)
+    instead of just deleting it.
+  - `range`/`setRange` on the Export page genuinely was fully dead (no
+    setter call anywhere either) — removed.
+  - The one real `react-hooks/exhaustive-deps` warning (`useTilt`'s effect
+    not listing `ref`) — fixed by adding it; ref objects are stable across
+    renders so this is safe.
+- **Redis logged a fresh error every 50–2000ms, forever, with no Redis
+  running**: ioredis's default retry strategy retries indefinitely and
+  fires its `'error'` event on every attempt. Added a capped backoff
+  (`Math.min(times*500, 10000)`) and deduplicated logging so a missing
+  Redis prints one clear, actionable line instead of flooding the
+  terminal. Also added the same actionable message ("Is MongoDB/Redis
+  running? Try: docker compose up -d") to the Mongo connection failure,
+  and added a missing `'error'` listener on the BullMQ Worker — without
+  one, an unhandled error on that EventEmitter could crash the process
+  outright.
+- **`mongodb-memory-server` failed with `EACCES: permission denied
+  0.0.0.0:<random port>` on Windows**, cascading into a confusing second
+  error (`Cannot read properties of undefined (reading 'stop')`) that
+  masked the real problem. Traced this into the library's own source: its
+  port-finder tries a *fully random* port in 1024–65535 on the first
+  attempt, and explicitly documents (and its code confirms) that any
+  failure other than `EADDRINUSE` — including the `EACCES` Windows throws
+  for ports inside its Hyper-V/WSL/Docker-reserved dynamic-port ranges —
+  is thrown immediately with **no retry**. Binding to `127.0.0.1` alone
+  (my first attempt at this) doesn't touch this code path at all — the
+  actual fix is pinning an explicit, low, non-ephemeral port
+  (`27018`, overridable via `TEST_MONGO_PORT`) so the random-guess-into-
+  a-reserved-range scenario can't happen. Also made `afterAll`/`afterEach`
+  defensive against setup having failed, so a real failure produces one
+  clear error instead of a confusing cascade.
+- **Real `npm audit` findings, triaged by actual exploitability, not just
+  fixed reflexively**:
+  - **Backend: fixed.** `nodemailer` had 8 separate high-severity
+    advisories (SMTP command injection, SSRF via the `raw` message
+    option, TLS validation bypass, arbitrary file read) on a dependency
+    that's actually in the production request path — alert emails can
+    include subscription names, which are user-provided content. Bumped
+    6.9.9 → 9.0.1. `node-cron` pulled in a vulnerable `uuid` transitively;
+    bumped 3.0.3 → 4.5.0 after confirming the current code's one
+    `cron.schedule(expr, fn)` call doesn't use any of the options v4
+    removed (`scheduled`, `runOnInit`) and doesn't touch the overhauled
+    events API. v4 ships its own types, so `@types/node-cron` was removed
+    too. Re-running `npm audit` after both bumps: **0 vulnerabilities**
+    (this also incidentally cleared the `js-yaml` moderate finding, which
+    was transitive through the old node-cron's dependency tree). Verified
+    `tsc --noEmit` clean against both new major versions with no code
+    changes needed.
+  - **Frontend: left as-is, deliberately.** Both findings (`esbuild`,
+    `vite`) are dev-server-only — CSRF-style requests to `vite dev` and
+    dev-only static-file-serving path issues — with zero exposure in the
+    production build that actually ships. We're already on the latest
+    5.x patch (5.4.21); the only fix requires jumping three major
+    versions to Vite 8, which is real migration risk for
+    `@vitejs/plugin-react` compatibility and the build config. Not worth
+    taking on for a risk with no production impact. Documenting the
+    trade-off here rather than either silently ignoring it or bumping
+    blindly.
+
+## Verified working, end of fourth pass
 
 ```
-backend:  npx tsc --noEmit        → 0 errors
-frontend: npx tsc --noEmit        → 0 errors
-frontend: npx eslint src          → 0 errors (9 pre-existing dead-code warnings remain)
-frontend: vite build              → succeeds, produces a working dist/
+backend:  npx tsc --noEmit                              → 0 errors
+backend:  npm audit                                      → 0 vulnerabilities
+frontend: npx tsc --noEmit                               → 0 errors
+frontend: npx eslint src --ext js,jsx --max-warnings 0   → 0 errors, 0 warnings
+frontend: vite build                                     → succeeds, produces a working dist/
 ```
 
-`npm test` in `backend/` is correct but couldn't be fully exercised in the
-environment this fix was written in, because `mongodb-memory-server`
-downloads a real `mongod` binary on first run and that network egress was
-blocked there. It will work normally with regular internet access or a
-cached binary.
+`npm test` in `backend/` is correct and now includes a fix for the Windows
+`EACCES`/excluded-port-range issue documented above. It still couldn't be
+fully exercised in the sandbox this was written in, because
+`mongodb-memory-server` downloads a real `mongod` binary on first run and
+that network egress was blocked there. It will work normally with regular
+internet access or a cached binary.

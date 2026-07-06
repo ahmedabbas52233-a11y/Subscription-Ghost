@@ -11,7 +11,7 @@ process.env.JWT_REFRESH_SECRET = 'test-refresh-secret';
 
 import authRoutes from '../routes/auth';
 
-let mongod: MongoMemoryServer;
+let mongod: MongoMemoryServer | undefined;
 
 const app = express();
 app.use(express.json());
@@ -19,16 +19,30 @@ app.use(cors());
 app.use('/api/auth', authRoutes);
 
 beforeAll(async () => {
-  mongod = await MongoMemoryServer.create();
+  // mongodb-memory-server's port-finder tries a *fully random* port in
+  // 1024–65535 on its first attempt, and its own source confirms that any
+  // failure other than EADDRINUSE (including the EACCES that Windows
+  // throws for ports inside its Hyper-V/WSL/Docker-reserved dynamic-port
+  // ranges) is re-thrown immediately with no retry. A random guess across
+  // the full range has a real chance of landing in one of those reserved
+  // blocks. Pinning an explicit, low, non-ephemeral port avoids that
+  // range entirely. Override with TEST_MONGO_PORT if 27018 is ever taken.
+  mongod = await MongoMemoryServer.create({
+    instance: {
+      ip:   '127.0.0.1',
+      port: Number(process.env.TEST_MONGO_PORT) || 27018,
+    },
+  });
   await mongoose.connect(mongod.getUri());
 });
 
 afterAll(async () => {
   await mongoose.disconnect();
-  await mongod.stop();
+  await mongod?.stop();
 });
 
 afterEach(async () => {
+  if (mongoose.connection.readyState !== 1) return; // not connected — nothing to clean up
   const collections = mongoose.connection.collections;
   for (const key in collections) {
     await collections[key].deleteMany({});

@@ -25,6 +25,7 @@ export const connectDB = async (): Promise<void> => {
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
     console.error(`❌ MongoDB connection failed: ${msg}`);
+    console.error('   → Is MongoDB running? Try: docker compose up -d  (from the project root)');
     process.exit(1);
   }
 };
