@@ -9,26 +9,26 @@ breakdown of what's real vs. UI-only, and why.
 
 ## What's real, end-to-end
 
-- **Auth** — register / login / refresh-token rotation / logout / session
+- **Auth**: register / login / refresh-token rotation / logout / session
   restore on page reload. Passwords hashed with bcrypt, refresh tokens
   stored server-side as SHA-256 hashes, access tokens short-lived.
-- **Subscriptions** — full CRUD against MongoDB, scoped per user. Adding,
+- **Subscriptions**: full CRUD against MongoDB, scoped per user. Adding,
   editing, or deleting a subscription in the UI hits the real API.
-- **Alerts** — list / mark-read / mark-all-read / dismiss, scoped per user.
+- **Alerts**: list / mark-read / mark-all-read / dismiss, scoped per user.
   A daily cron job (`node-cron`) scans upcoming renewals and queues alert
   emails via BullMQ + Redis. (This pipeline was fully written but never
-  actually started anywhere — see STATUS.md — it's wired into boot now.)
-- **Analytics, Calendar, Budget, Export** — these read from your real
+  actually started anywhere (see STATUS.md); it's wired into boot now.)
+- **Analytics, Calendar, Budget, Export**: these read from your real
   subscription data (no more hardcoded sample subscriptions), but a couple
   of sub-features within them (the budget *limit* you set, the 6-month
-  history chart) aren't persisted to the backend yet — see STATUS.md.
+  history chart) aren't persisted to the backend yet: see STATUS.md.
 
 ## What's UI-only (no backend behind it yet)
 
 Team workspace, Webhooks/API key integrations, Email auto-scanner, and SMS
 alerts are fully designed, polished screens with no backend models or
 routes behind them. They render real UI, but nothing you do on those
-screens is saved. Building them out is the natural next milestone — see
+screens is saved. Building them out is the natural next milestone: see
 STATUS.md for what each would need.
 
 ## Stack
@@ -51,11 +51,11 @@ git clone <repo-url>
 cd subscription-ghost
 
 cp backend/.env.example backend/.env       # fill in secrets
-docker compose up -d                       # MongoDB + Redis — do this before npm run dev
+docker compose up -d                       # MongoDB + Redis: do this before npm run dev
 ```
 
 `npm run dev` is a long-running server in both projects, so the backend
-and frontend need **two separate terminals** — pasting everything below
+and frontend need **two separate terminals**: pasting everything below
 into one terminal will hang on the first `npm run dev` and never reach
 the second.
 
@@ -70,7 +70,7 @@ cd frontend && npm install && npm run dev   # http://localhost:5173
 ```
 
 If you see `ECONNREFUSED` errors on startup, MongoDB/Redis aren't running
-yet — go back and run `docker compose up -d` from the project root first.
+yet: go back and run `docker compose up -d` from the project root first.
 
 ## Scripts
 
@@ -91,10 +91,10 @@ npm run typecheck     # tsc --noEmit
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| POST | `/api/auth/register` | – | Create account |
-| POST | `/api/auth/login` | – | Returns access + refresh token |
-| POST | `/api/auth/refresh` | – | Rotate access token |
-| POST | `/api/auth/logout` | – | Invalidate refresh token |
+| POST | `/api/auth/register` | - | Create account |
+| POST | `/api/auth/login` | - | Returns access + refresh token |
+| POST | `/api/auth/refresh` | - | Rotate access token |
+| POST | `/api/auth/logout` | - | Invalidate refresh token |
 | GET  | `/api/auth/me` | ✅ | Current user (session restore) |
 | GET  | `/api/subscriptions` | ✅ | List your subscriptions |
 | POST | `/api/subscriptions` | ✅ | Create a subscription |
