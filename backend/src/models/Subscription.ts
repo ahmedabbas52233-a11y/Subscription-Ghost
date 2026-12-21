@@ -106,7 +106,7 @@ SubscriptionSchema.virtual('monthlyEquivalent').get(function () {
 });
 
 /* ── Auto-generate initials ──────────────────────────────────── */
-SubscriptionSchema.pre('save', function (next) {
+SubscriptionSchema.pre('save', function () {
   if (!this.initials) {
     this.initials = this.name
       .split(/\s+/)
@@ -115,7 +115,6 @@ SubscriptionSchema.pre('save', function (next) {
       .toUpperCase()
       .slice(0, 3);
   }
-  next();
 });
 
 /* ── Indexes ─────────────────────────────────────────────────── */

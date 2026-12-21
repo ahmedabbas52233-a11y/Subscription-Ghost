@@ -16,14 +16,16 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          vendor:  ['react','react-dom'],
-          charts:  ['recharts'],
-          icons:   ['lucide-react'],
-        }
-      }
-    }
+        codeSplitting: {
+          groups: [
+            { name: 'vendor', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'charts', test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/ },
+            { name: 'icons',  test: /node_modules[\\/]lucide-react[\\/]/ },
+          ],
+        },
+      },
+    },
   }
 })

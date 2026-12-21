@@ -1,4 +1,5 @@
 import request from 'supertest';
+import os from 'os';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import express from 'express';
@@ -33,8 +34,11 @@ beforeAll(async () => {
       port: Number(process.env.TEST_MONGO_PORT) || 27018,
     },
   });
-  await mongoose.connect(mongod.getUri());
-});
+  // MongoDB driver 7.6+ loads 'os' with a dynamic import(), which fails inside
+  // Jest, so the handshake goes out without client metadata and the server
+  // rejects it. Passing 'os' directly avoids that. Only needed under Jest.
+  await mongoose.connect(mongod.getUri(), { runtimeAdapters: { os } });
+}, 120_000); // the first run downloads MongoDB, which can take longer than 30 s
 
 afterAll(async () => {
   await mongoose.disconnect();
