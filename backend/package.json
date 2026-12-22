@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
-    "bullmq": "^5.81.6",
+    "bullmq": "^6.9.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.1",
     "express": "^4.22.3",
@@ -50,9 +50,6 @@
     "typescript": "^5.4.2"
   },
   "overrides": {
-    "bullmq": {
-      "semver": "^7.8.6"
-    },
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.20"
     },
