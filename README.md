@@ -1,13 +1,12 @@
-# 👻 SubscriptionGhost
+# SubscriptionGhost
 
 A subscription-tracking app: an Express/MongoDB/Redis backend with JWT auth
 and a scheduled alert system, paired with a React dashboard.
 
-This README describes what's **actually wired up and working**, not an
-aspirational feature list. See [STATUS.md](./STATUS.md) for the detailed
-breakdown of what's real vs. UI-only, and why.
+This README lists only what works today. [STATUS.md](./STATUS.md) has the
+full breakdown of what is connected to the backend and what is UI only.
 
-## What's real, end-to-end
+## What works end to end
 
 - **Auth**: register / login / refresh-token rotation / logout / session
   restore on page reload. Passwords hashed with bcrypt, refresh tokens
@@ -16,20 +15,16 @@ breakdown of what's real vs. UI-only, and why.
   editing, or deleting a subscription in the UI hits the real API.
 - **Alerts**: list / mark-read / mark-all-read / dismiss, scoped per user.
   A daily cron job (`node-cron`) scans upcoming renewals and queues alert
-  emails via BullMQ + Redis. (This pipeline was fully written but never
-  actually started anywhere (see STATUS.md); it's wired into boot now.)
-- **Analytics, Calendar, Budget, Export**: these read from your real
-  subscription data (no more hardcoded sample subscriptions), but a couple
-  of sub-features within them (the budget *limit* you set, the 6-month
+  emails via BullMQ and Redis. The job starts when the server boots.
+- **Analytics, Calendar, Budget, Export**: these read your real
+  subscription data, but two parts of them (the budget *limit* you set, the 6-month
   history chart) aren't persisted to the backend yet: see STATUS.md.
 
 ## What's UI-only (no backend behind it yet)
 
-Team workspace, Webhooks/API key integrations, Email auto-scanner, and SMS
-alerts are fully designed, polished screens with no backend models or
-routes behind them. They render real UI, but nothing you do on those
-screens is saved. Building them out is the natural next milestone: see
-STATUS.md for what each would need.
+Team workspace, webhooks and API keys, the email scanner and SMS alerts
+are screens with no backend behind them yet, so nothing you do there is
+saved. STATUS.md lists what each one still needs.
 
 ## Stack
 
@@ -47,8 +42,8 @@ STATUS.md for what each would need.
 ## Quick start
 
 ```bash
-git clone <repo-url>
-cd subscription-ghost
+git clone https://github.com/ahmedabbas52233-a11y/Subscription-Ghost.git
+cd Subscription-Ghost
 
 cp backend/.env.example backend/.env       # fill in secrets
 docker compose up -d                       # MongoDB + Redis: do this before npm run dev
